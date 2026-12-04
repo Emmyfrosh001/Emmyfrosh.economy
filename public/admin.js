@@ -138,6 +138,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   if (b.dataset.tab === 'game') loadGame(true);
   if (b.dataset.tab === 'football') loadFootball(true);
   if (b.dataset.tab === 'slots') loadSlots(true);
+  if (b.dataset.tab === 'shell') loadShell(true);
 }));
 
 function refreshAll() { loadOverview(); loadUsers(); loadMarket(); loadCoupons(); loadActivity(); loadChats(); }
@@ -592,6 +593,45 @@ $('sReset').addEventListener('click', async () => {
   try { await api('/admin/api/slots/reset-stats', 'POST'); toast('Totals reset.'); loadSlots(); } catch (err) { say(err); }
 });
 setInterval(() => { if (!$('dashView').hidden && !document.hidden && !$('tab-slots').hidden) loadSlots(); }, 6000);
+
+// ── shell game ───────────────────────────────────────────────────
+async function loadShell(fillForm) {
+  try {
+    const j = await api('/admin/api/shell'), sel = $('shDiff');
+    if (!sel.options.length) Object.entries(j.difficulties).forEach(([k, v]) => sel.append(new Option(`${v.label} (pays back ${Math.round(v.rtp * 100)}%, ball pays ${v.mult}x)`, k)));
+    if (fillForm) {
+      $('shOn').value = j.settings.enabled ? '1' : '0';
+      sel.value = j.settings.difficulty;
+      $('shMin').value = String(j.settings.minBet);
+      $('shMax').value = j.settings.maxBet ? String(j.settings.maxBet) : '';
+    }
+    const d = j.difficulties[sel.value];
+    $('shDiffNote').textContent = d ? `${d.label}: a found ball pays ${d.mult}x the stake. Over time players get back about ${Math.round(d.rtp * 100)}% of what they stake, the house keeps about ${100 - Math.round(d.rtp * 100)}%. A new difficulty starts with the next round.` : '';
+    const st = j.stats, cur = j.difficulties[j.settings.difficulty];
+    fillTiles($('shStats'), [
+      ['Rounds played', fmt(st.plays), 'blue', 'slots'],
+      ['Total staked', '$' + fmt(st.staked), 'green', 'dollar'],
+      ['Total paid to players', '$' + fmt(st.paid), 'purple', 'coins'],
+      [st.houseNet >= 0 ? 'House is up' : 'House is down', '$' + fmt(Math.abs(st.houseNet)), 'yellow', 'house'],
+      ['Mode now', (cur ? cur.label : '') + (j.settings.enabled ? '' : ' (CLOSED)'), j.settings.enabled ? 'green' : 'red', 'target', 'long'],
+      ['Stake limits', '$' + fmt(j.settings.minBet) + ' – ' + (j.settings.maxBet ? '$' + fmt(j.settings.maxBet) : 'no limit'), 'blue', 'coins', 'long']
+    ]);
+  } catch (e) { if (e.message !== 'not_logged_in') say(e); }
+}
+$('shDiff').addEventListener('change', () => loadShell(false));
+$('shellForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/admin/api/shell', 'POST', { difficulty: $('shDiff').value, enabled: $('shOn').value === '1', minBet: $('shMin').value, maxBet: $('shMax').value });
+    toast('Shell game settings saved. A new difficulty starts with the next round.');
+    loadShell(true); loadActivity();
+  } catch (err) { say(err); }
+});
+$('shReset').addEventListener('click', async () => {
+  if (!confirm('Reset the staked / paid totals to zero? Player wallets are not touched.')) return;
+  try { await api('/admin/api/shell/reset-stats', 'POST'); toast('Totals reset.'); loadShell(); } catch (err) { say(err); }
+});
+setInterval(() => { if (!$('dashView').hidden && !document.hidden && !$('tab-shell').hidden) loadShell(); }, 6000);
 
 // ── football (virtual TV + real matches) ─────────────────────────
 const FB_NOTE = {
