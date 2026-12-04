@@ -343,6 +343,7 @@ function gameAcked(a, ok, r) {
   aviator.onAck(a.id);
   football.onAck(a.id);
   slots.onAck(a.id);
+  shell.onAck(a.id);
 }
 
 // the bot reports each leg of a transfer: take the money first, give it only after that worked
