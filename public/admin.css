@@ -119,6 +119,7 @@ body.admin .tab.on {
 .tab .t-cart { color: #cfe6ff; }
 .tab .t-game { color: #bfe0ff; }
 .tab .t-slots { color: #ffd23c; }
+.tab .t-shell { color: #ff7a59; }
 .tab.on .ic { color: #fff; }
 .tab-out { color: #fff; }
 .tab-out .ic { font-size: 1.9rem; filter: drop-shadow(0 0 6px rgba(255, 59, 78, .7)); }
